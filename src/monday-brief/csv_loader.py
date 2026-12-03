@@ -33,7 +33,7 @@ def _parse_dt_date(raw: str) -> Optional[date]:
 
 
 def load_supplier_performance(dataset_dir: Path) -> list[SupplierPerformance]:
-    """Compute delivered on-time performance by supplier (DeliveryDate <= RequestedDeliveryDate)."""
+    """Compute delivered on-time performance by supplier (DeliveryDate <= CommittedDeliveryDate)."""
     names: dict[str, str] = {}
     with (dataset_dir / "suppliers.csv").open("r", encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
@@ -48,11 +48,11 @@ def load_supplier_performance(dataset_dir: Path) -> list[SupplierPerformance]:
                 continue
             sid = row["SupplierId"].strip()
             deliv = _parse_dt_date(row.get("DeliveryDate", ""))
-            req = _parse_dt_date(row.get("RequestedDeliveryDate", ""))
-            if deliv is None or req is None:
+            committed = _parse_dt_date(row.get("CommittedDeliveryDate", ""))
+            if deliv is None or committed is None:
                 continue
             totals[sid] = totals.get(sid, 0) + 1
-            if deliv <= req:
+            if deliv <= committed:
                 on_time[sid] = on_time.get(sid, 0) + 1
 
     return [
@@ -73,11 +73,11 @@ def load_inventory_lots(dataset_dir: Path) -> list[InventoryLot]:
 
 
 def count_late_open_sales_orders(dataset_dir: Path, *, as_of: date = DEFAULT_AS_OF) -> int:
-    """Count non-closed sales orders whose CommittedDeliveryDate is before `as_of`."""
+    """Count Open or PartialShip sales orders whose CommittedDeliveryDate is before `as_of`."""
     late = 0
     with (dataset_dir / "salesOrders.csv").open("r", encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
-            if row["Status"].strip() == "Closed":
+            if row["Status"].strip() not in ("Open", "PartialShip"):
                 continue
             committed = _parse_dt_date(row.get("CommittedDeliveryDate", ""))
             if committed is not None and committed < as_of:

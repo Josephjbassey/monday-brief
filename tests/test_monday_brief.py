@@ -91,7 +91,7 @@ class TestMondayBrief(unittest.TestCase):
         self.assertEqual(brief.total_lots, 120)
         self.assertEqual(brief.expired_lots, 8)
         self.assertEqual(brief.expiring_within_3w_lots, 54)
-        self.assertEqual(brief.late_sales_orders_count, 89)
+        self.assertEqual(brief.late_sales_orders_count, 11)
         self.assertEqual(len(brief.active_humidity_alerts), 3)
         self.assertGreater(len(brief.supplier_performance), 0)
         self.assertGreater(len(brief.top_revenue_products), 0)

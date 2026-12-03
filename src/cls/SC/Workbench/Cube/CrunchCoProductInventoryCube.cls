@@ -18,7 +18,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   </dimension>
   <dimension name="ExpiryRisk" disabled="false" hasAll="false" allCaption="All Expiry" allDisplayName="ExpiryRisk" type="data" hidden="false" showHierarchies="default">
     <hierarchy name="H1" disabled="false" hidden="false">
-      <level name="Bucket" disabled="false" sourceExpression="$S($E(%source.expirationDate,1,10)']&quot;2026-12-11&quot;:&quot;Expired&quot;,$E(%source.expirationDate,1,10)']&quot;2027-01-01&quot;:&quot;Within3Weeks&quot;,1:&quot;Good&quot;)" list="false" useDisplayValue="true" useAsFilter="true" hidden="false" factNumber="4" />
+      <level name="Bucket" disabled="false" sourceExpression="$S(%source.expirationDate=&quot;&quot;:&quot;Unknown&quot;,$E(%source.expirationDate,1,10)']&quot;2026-12-11&quot;:&quot;Expired&quot;,$E(%source.expirationDate,1,10)']&quot;2027-01-01&quot;:&quot;Within3Weeks&quot;,1:&quot;Good&quot;)" list="false" useDisplayValue="true" useAsFilter="true" hidden="false" factNumber="4" />
     </hierarchy>
   </dimension>
   <measure name="TotalQuantity" disabled="false" sourceProperty="quantity" aggregate="SUM" type="number" hidden="false" searchable="false" />

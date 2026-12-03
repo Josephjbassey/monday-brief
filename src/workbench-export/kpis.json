@@ -15,18 +15,21 @@
       "valueType": "percentage",
       "kpiConditions": [
         "{[ExpiryRisk].[H1].[Bucket].&[Expired],[ExpiryRisk].[H1].[Bucket].&[Within3Weeks]}"
+      ],
+      "baseConditions": [
+        "[ExpiryRisk].[H1].[Bucket].Members"
       ]
     }
   },
   {
     "name": "LateSalesOrdersCount",
     "label": "# Late Open Sales Orders",
-    "description": "Count of open sales orders past CommittedDeliveryDate as of 2026-12-11.",
+    "description": "Count of Open or PartialShip sales orders past CommittedDeliveryDate as of 2026-12-11.",
     "type": "DeepSee",
     "baseObject": "SalesOrder",
     "status": "Active",
-    "watchingThreshold": 20,
-    "warningThreshold": 50,
+    "watchingThreshold": 5,
+    "warningThreshold": 10,
     "issueKpi": false,
     "deepseeKpiSpec": {
       "namespace": "SC",
@@ -40,14 +43,13 @@
   {
     "name": "SupplierOnTimeDelivery",
     "label": "Supplier On-Time Delivery %",
-    "description": "Percentage of delivered supply shipments arriving on or before requested delivery date, by supplier.",
+    "description": "Percentage of delivered supply shipments arriving on or before promised (committed) delivery date, by supplier.",
     "type": "DeepSee",
     "baseObject": "SupplyShipment",
     "status": "Active",
-    "watchingThreshold": 90,
-    "warningThreshold": 80,
-    "issueKpi": true,
-    "defaultIssueSeverity": 2,
+    "watchingThreshold": 80,
+    "warningThreshold": 65,
+    "issueKpi": false,
     "deepseeKpiSpec": {
       "namespace": "SC",
       "cube": "CrunchCoSupplyShipmentCube",
@@ -70,20 +72,20 @@
   },
   {
     "name": "WarehouseHumidityAlert",
-    "label": "Warehouse Humidity Breach Count",
-    "description": "Count of warehouse humidity readings exceeding zone threshold (triggers Issue Management alerts).",
+    "label": "Active Warehouse Humidity Breaches",
+    "description": "Count of warehouse zones whose latest humidity reading exceeds threshold.",
     "type": "DeepSee",
     "baseObject": "Location",
     "status": "Active",
     "watchingThreshold": 1,
     "warningThreshold": 3,
-    "issueKpi": true,
-    "defaultIssueSeverity": 1,
+    "issueKpi": false,
     "deepseeKpiSpec": {
       "namespace": "SC",
       "cube": "CrunchCoHumidityCube",
       "valueType": "raw",
       "kpiConditions": [
+        "[LatestFlag].[H1].[IsLatest].&[1]",
         "[BreachFlag].[H1].[IsBreach].&[1]"
       ],
       "kpiDimensions": [

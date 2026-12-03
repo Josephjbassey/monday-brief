@@ -13,7 +13,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   </dimension>
   <dimension name="LateOpenFlag" disabled="false" hasAll="false" allCaption="All Late" allDisplayName="LateOpenFlag" type="data" hidden="false" showHierarchies="default">
     <hierarchy name="H1" disabled="false" hidden="false">
-      <level name="IsLateOpen" disabled="false" sourceExpression="$S(%source.orderStatus'=&quot;Closed&quot;&amp;&amp;(%source.committedDeliveryDate'=&quot;&quot;)&amp;&amp;(&quot;2026-12-11&quot;]$E(%source.committedDeliveryDate,1,10)):1,1:0)" list="false" useDisplayValue="true" useAsFilter="true" hidden="false" factNumber="3" />
+      <level name="IsLateOpen" disabled="false" sourceExpression="$S((%source.orderStatus=&quot;Open&quot;||(%source.orderStatus=&quot;PartialShip&quot;))&amp;&amp;(%source.committedDeliveryDate'=&quot;&quot;)&amp;&amp;(&quot;2026-12-11&quot;]$E(%source.committedDeliveryDate,1,10)):1,1:0)" list="false" useDisplayValue="true" useAsFilter="true" hidden="false" factNumber="3" />
     </hierarchy>
   </dimension>
   <measure name="TotalOrderValue" disabled="false" sourceProperty="orderValue" aggregate="SUM" type="number" hidden="false" searchable="false" />

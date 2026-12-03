@@ -21,6 +21,11 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
       <level name="IsBreach" disabled="false" sourceExpression="$S(%source.relativeHumidityPct>%source.thresholdPct:1,1:0)" list="false" useDisplayValue="true" useAsFilter="true" hidden="false" factNumber="4" />
     </hierarchy>
   </dimension>
+  <dimension name="LatestFlag" disabled="false" hasAll="false" allCaption="All Latest" allDisplayName="LatestFlag" type="data" hidden="false" showHierarchies="default">
+    <hierarchy name="H1" disabled="false" hidden="false">
+      <level name="IsLatest" disabled="false" sourceExpression="$S(%source.isLatest:1,1:0)" list="false" useDisplayValue="true" useAsFilter="true" hidden="false" factNumber="5" />
+    </hierarchy>
+  </dimension>
   <measure name="MaxHumidityPct" disabled="false" sourceProperty="relativeHumidityPct" aggregate="MAX" type="number" hidden="false" searchable="false" />
   <measure name="AvgHumidityPct" disabled="false" sourceProperty="relativeHumidityPct" aggregate="AVG" type="number" hidden="false" searchable="false" />
 </cube>

@@ -7,7 +7,7 @@ InterSystems IRIS Embedded Python (for Task 2: Next-Expiring Lot API).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Iterable, Optional
 
 DEFAULT_AS_OF = date(2026, 12, 11)
@@ -23,7 +23,8 @@ class InventoryLot:
     product_id: str
     quantity: float
     uom: str
-    expiration_date: date
+    expiration_date: Optional[date]
+    expiration_dt: Optional[datetime] = None
 
     @classmethod
     def from_record(cls, record: dict[str, object]) -> InventoryLot:
@@ -40,16 +41,18 @@ class InventoryLot:
             record.get("quantityUom") or record.get("uom") or record.get("UoM") or "Each"
         ).strip()
         raw_qty = record.get("quantity") if "quantity" in record else record.get("Quantity", 0)
-        quantity = float(raw_qty or 0)
-        raw_exp = record.get("expirationDate") or record.get("ExpirationDate") or ""
-        expiration_date = parse_expiration_date(str(raw_exp))
+        quantity = float(raw_qty if raw_qty not in (None, "") else 0)
+        raw_exp = record.get("expirationDate") if "expirationDate" in record else record.get("ExpirationDate")
+        exp_dt = try_parse_expiration_datetime(raw_exp)
+        exp_date = exp_dt.date() if exp_dt is not None else None
         return cls(
             lot_id=lot_id,
             location_id=location_id,
             product_id=product_id,
             quantity=quantity,
             uom=uom,
-            expiration_date=expiration_date,
+            expiration_date=exp_date,
+            expiration_dt=exp_dt,
         )
 
 
@@ -65,12 +68,13 @@ class LotSelectionResult:
     skipped_expired_count: int
     skipped_expiring_soon_count: int
     skipped_zero_qty_count: int
+    skipped_no_expiry_count: int
     message: str
 
     def to_dict(self) -> dict[str, object]:
         """Serialize to a JSON-friendly dict for IRIS REST responses."""
         lot_payload = None
-        if self.selected_lot is not None:
+        if self.selected_lot is not None and self.selected_lot.expiration_date is not None:
             lot_payload = {
                 "lotId": self.selected_lot.lot_id,
                 "locationId": self.selected_lot.location_id,
@@ -90,6 +94,7 @@ class LotSelectionResult:
                 "expired": self.skipped_expired_count,
                 "expiringWithin3Weeks": self.skipped_expiring_soon_count,
                 "zeroQuantity": self.skipped_zero_qty_count,
+                "noExpiry": self.skipped_no_expiry_count,
             },
             "message": self.message,
         }
@@ -97,13 +102,33 @@ class LotSelectionResult:
 
 def parse_expiration_date(value: str) -> date:
     """Parse ISO date or 'YYYY-MM-DD HH:MM:SS' timestamp into a date."""
+    return parse_expiration_datetime(value).date()
+
+
+def parse_expiration_datetime(value: str) -> datetime:
+    """Parse ISO date or 'YYYY-MM-DD HH:MM:SS' timestamp into a datetime."""
     text = value.strip()
     if not text:
         raise ValueError("Expiration date cannot be empty.")
     try:
-        return datetime.fromisoformat(text).date()
+        dt = datetime.fromisoformat(text)
+        return dt
     except ValueError:
-        return datetime.strptime(text[:10], "%Y-%m-%d").date()
+        d = datetime.strptime(text[:10], "%Y-%m-%d").date()
+        return datetime.combine(d, time.min)
+
+
+def try_parse_expiration_datetime(value: object) -> Optional[datetime]:
+    """Parse an expiration value, returning None when missing or invalid."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return parse_expiration_datetime(text)
+    except ValueError:
+        return None
 
 
 def select_next_expiring_lot(
@@ -119,9 +144,10 @@ def select_next_expiring_lot(
     Rules:
     - Filter to `product_id` (and `location_id` if provided).
     - Skip lots with `quantity <= 0`.
+    - Skip lots with missing/unparseable `expiration_date`.
     - Skip already expired lots (`expiration_date <= as_of`).
     - Skip lots expiring within `min_shelf_life_days` (`expiration_date <= as_of + 21 days`).
-    - Among remaining eligible lots, pick the one with the earliest `expiration_date`
+    - Among remaining eligible lots, pick the one with the earliest expiration timestamp
       (tie-broken by `lot_id`).
     """
     target_product = product_id.strip()
@@ -132,6 +158,7 @@ def select_next_expiring_lot(
     skipped_expired = 0
     skipped_soon = 0
     skipped_zero_qty = 0
+    skipped_no_expiry = 0
 
     for lot in lots:
         if lot.product_id != target_product:
@@ -140,6 +167,9 @@ def select_next_expiring_lot(
             continue
         if lot.quantity <= 0:
             skipped_zero_qty += 1
+            continue
+        if lot.expiration_date is None:
+            skipped_no_expiry += 1
             continue
         if lot.expiration_date <= as_of:
             skipped_expired += 1
@@ -159,11 +189,18 @@ def select_next_expiring_lot(
             skipped_expired_count=skipped_expired,
             skipped_expiring_soon_count=skipped_soon,
             skipped_zero_qty_count=skipped_zero_qty,
+            skipped_no_expiry_count=skipped_no_expiry,
             message=f"No eligible in-stock lot found for {target_product} expiring after {cutoff_date.isoformat()}.",
         )
 
-    eligible.sort(key=lambda item: (item.expiration_date, item.lot_id))
+    eligible.sort(
+        key=lambda item: (
+            item.expiration_dt or datetime.combine(item.expiration_date, time.min),  # type: ignore[arg-type]
+            item.lot_id,
+        )
+    )
     best = eligible[0]
+    assert best.expiration_date is not None
     days_left = (best.expiration_date - as_of).days
 
     return LotSelectionResult(
@@ -175,5 +212,6 @@ def select_next_expiring_lot(
         skipped_expired_count=skipped_expired,
         skipped_expiring_soon_count=skipped_soon,
         skipped_zero_qty_count=skipped_zero_qty,
+        skipped_no_expiry_count=skipped_no_expiry,
         message=f"Selected lot {best.lot_id} expiring {best.expiration_date.isoformat()} ({days_left} days from {as_of.isoformat()}).",
     )

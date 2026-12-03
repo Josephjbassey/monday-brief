@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
-# Deploy all Holiday Rush artifacts (Embedded Python, REST API, Cubes, KPIs, Humidity feed)
-# onto a running SCO instance (default: sco-ce-setup-sco-1 on localhost:52773).
+# Deploy all Holiday Rush artifacts (Embedded Python, REST API, Cubes, KPIs,
+# Humidity feed, and Workbench Dashboard) onto a running SCO + Workbench instance.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+set -a
+[ -f "${ROOT}/.env" ] && . "${ROOT}/.env"
+set +a
+
 SCO_HOST="${SCO_HOST:-localhost}"
 SCO_WEB_PORT="${SCO_WEB_PORT:-52773}"
 SCO_NAMESPACE="${SCO_NAMESPACE:-SC}"
 SCO_USER="${SCO_USER:-SuperUser}"
-SCO_PASSWORD="${SCO_PASSWORD:?Set SCO_PASSWORD in environment}"
+SCO_PASSWORD="${SCO_PASSWORD:?Set SCO_PASSWORD in .env or environment}"
+WORKBENCH_URL="${WORKBENCH_URL:-http://localhost:3000}"
+WORKBENCH_URL="${WORKBENCH_URL%/}"
+
 if [[ -z "${SCO_CONTAINER:-}" ]]; then
   SCO_CONTAINER="$(docker ps --filter "ancestor=containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3" --format '{{.Names}}' | head -n 1)"
 fi
@@ -35,12 +42,12 @@ auth = base64.b64encode(f"{os.environ['SCO_USER']}:{os.environ['SCO_PASSWORD']}"
 headers = {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}
 base = f"http://{os.environ['SCO_HOST']}:{os.environ['SCO_WEB_PORT']}/api/atelier/v1/{os.environ['SCO_NAMESPACE']}"
 
-classes = {
-    "SC.HolidayRush.LotAPI": root / "src/tasks/02-next-expiring-lot/SC.HolidayRush.LotAPI.cls",
-    "SC.HolidayRush.HumidityReading": root / "src/tasks/03-humidity-alerts/SC.HolidayRush.HumidityReading.cls",
-}
-for cube_file in sorted((root / "src/workbench-export/cubes").glob("*.cls")):
-    classes[cube_file.stem] = cube_file
+cls_root = root / "src" / "cls"
+classes = {}
+for cls_file in sorted(cls_root.rglob("*.cls")):
+    rel = cls_file.relative_to(cls_root).with_suffix("")
+    cls_name = ".".join(rel.parts)
+    classes[cls_name] = cls_file
 
 for name, path in classes.items():
     lines = path.read_text(encoding="utf-8").splitlines()
@@ -95,5 +102,32 @@ for kpi in kpis:
         else:
             raise
 EOF
+
+echo "== 6. Deploy Workbench Dashboard =="
+if [[ -z "${WORKBENCH_API_TOKEN:-}" ]]; then
+  WB_CONTAINER="$(docker ps --filter "publish=3000" --format '{{.Names}}' | head -n 1)"
+  if [[ -n "${WB_CONTAINER}" ]]; then
+    WORKBENCH_API_TOKEN="$(docker logs "${WB_CONTAINER}" 2>&1 | sed -n 's/.*ephemeral API token for this run: //p' | tail -n 1)"
+  fi
+fi
+if [[ -n "${WORKBENCH_API_TOKEN:-}" ]]; then
+  ROOT="${ROOT}" WORKBENCH_URL="${WORKBENCH_URL}" WORKBENCH_API_TOKEN="${WORKBENCH_API_TOKEN}" python3 - <<'EOF'
+import json, os, urllib.request
+from pathlib import Path
+
+raw = json.loads((Path(os.environ["ROOT"]) / "src/workbench-export/dashboard.json").read_text(encoding="utf-8"))
+config = raw.get("config", raw)
+req = urllib.request.Request(
+    f"{os.environ['WORKBENCH_URL']}/api/dashboard/layout",
+    data=json.dumps({"config": config}).encode("utf-8"),
+    headers={"Authorization": f"Bearer {os.environ['WORKBENCH_API_TOKEN']}", "Content-Type": "application/json"},
+    method="PUT",
+)
+with urllib.request.urlopen(req) as resp:
+    print("Dashboard PUT:", resp.status)
+EOF
+else
+  echo "Warning: WORKBENCH_API_TOKEN not found; skipping dashboard PUT." >&2
+fi
 
 echo "Bootstrap complete."

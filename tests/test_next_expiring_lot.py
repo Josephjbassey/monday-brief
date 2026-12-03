@@ -168,6 +168,33 @@ class TestNextExpiringLot(unittest.TestCase):
         self.assertEqual(lot.uom, "Each")
         self.assertEqual(lot.expiration_date, date(2028, 1, 14))
 
+    def test_null_and_horolog_expiry_skipped_gracefully(self) -> None:
+        lots = [
+            InventoryLot.from_record({"uid": "null-exp", "productId": "P", "quantity": 5, "expirationDate": None}),
+            InventoryLot.from_record({"uid": "horolog-exp", "productId": "P", "quantity": 5, "expirationDate": "67550"}),
+            InventoryLot.from_record({"uid": "good", "productId": "P", "quantity": 5, "expirationDate": "2027-05-01"}),
+        ]
+        res = select_next_expiring_lot("P", lots)
+        self.assertIsNotNone(res.selected_lot)
+        self.assertEqual(res.selected_lot.lot_id, "good")
+        self.assertEqual(res.skipped_no_expiry_count, 2)
+
+    def test_null_quantity_treated_as_zero(self) -> None:
+        lot = InventoryLot.from_record({"uid": "q-null", "productId": "P", "quantity": None, "expirationDate": "2027-05-01"})
+        self.assertEqual(lot.quantity, 0.0)
+        res = select_next_expiring_lot("P", [lot])
+        self.assertIsNone(res.selected_lot)
+        self.assertEqual(res.skipped_zero_qty_count, 1)
+
+    def test_tie_breaks_by_datetime_then_lot_id(self) -> None:
+        lots = [
+            InventoryLot.from_record({"uid": "z", "productId": "P", "quantity": 5, "expirationDate": "2027-03-01 06:00:00"}),
+            InventoryLot.from_record({"uid": "a", "productId": "P", "quantity": 5, "expirationDate": "2027-03-01 18:00:00"}),
+        ]
+        res = select_next_expiring_lot("P", lots)
+        self.assertIsNotNone(res.selected_lot)
+        self.assertEqual(res.selected_lot.lot_id, "z")
+
 
 if __name__ == "__main__":
     unittest.main()
