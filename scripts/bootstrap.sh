@@ -19,14 +19,15 @@ docker exec "${SCO_CONTAINER}" touch /external/holidayrush/python/next_expiring_
 docker cp "${ROOT}/data/humidity-mock/humidity_readings.csv" "${SCO_CONTAINER}:/external/holidayrush/humidity_readings.csv"
 
 echo "== 2. Upload & compile ObjectScript classes + Cubes via Atelier REST API =="
-python3 - <<EOF
-import base64, json, urllib.request
+ROOT="${ROOT}" SCO_HOST="${SCO_HOST}" SCO_WEB_PORT="${SCO_WEB_PORT}" SCO_NAMESPACE="${SCO_NAMESPACE}" \
+SCO_USER="${SCO_USER}" SCO_PASSWORD="${SCO_PASSWORD}" python3 - <<'EOF'
+import base64, json, os, urllib.request
 from pathlib import Path
 
-root = Path("${ROOT}")
-auth = base64.b64encode(f"${SCO_USER}:${SCO_PASSWORD}".encode()).decode()
+root = Path(os.environ["ROOT"])
+auth = base64.b64encode(f"{os.environ['SCO_USER']}:{os.environ['SCO_PASSWORD']}".encode()).decode()
 headers = {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}
-base = f"http://${SCO_HOST}:${SCO_WEB_PORT}/api/atelier/v1/${SCO_NAMESPACE}"
+base = f"http://{os.environ['SCO_HOST']}:{os.environ['SCO_WEB_PORT']}/api/atelier/v1/{os.environ['SCO_NAMESPACE']}"
 
 classes = {
     "SC.HolidayRush.LotAPI": root / "src/tasks/02-next-expiring-lot/SC.HolidayRush.LotAPI.cls",
@@ -67,14 +68,15 @@ printf 'w "Ingested=",##class(SC.HolidayRush.HumidityReading).IngestFromCsv("/ex
   | docker exec -i "${SCO_CONTAINER}" iris session IRIS -U "${SCO_NAMESPACE}" | grep -v "^Node:\|^Instance:\|^$\|^${SCO_NAMESPACE}>"
 
 echo "== 5. Deploy Business KPIs =="
-python3 - <<EOF
-import base64, json, urllib.error, urllib.request
+ROOT="${ROOT}" SCO_HOST="${SCO_HOST}" SCO_WEB_PORT="${SCO_WEB_PORT}" SCO_NAMESPACE="${SCO_NAMESPACE}" \
+SCO_USER="${SCO_USER}" SCO_PASSWORD="${SCO_PASSWORD}" python3 - <<'EOF'
+import base64, json, os, urllib.error, urllib.request
 from pathlib import Path
 
-kpis = json.loads((Path("${ROOT}") / "src/workbench-export/kpis.json").read_text(encoding="utf-8"))
-auth = base64.b64encode(f"${SCO_USER}:${SCO_PASSWORD}".encode()).decode()
+kpis = json.loads((Path(os.environ["ROOT"]) / "src/workbench-export/kpis.json").read_text(encoding="utf-8"))
+auth = base64.b64encode(f"{os.environ['SCO_USER']}:{os.environ['SCO_PASSWORD']}".encode()).decode()
 headers = {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}
-base = f"http://${SCO_HOST}:${SCO_WEB_PORT}/api/${SCO_NAMESPACE}/scbi/v1/kpi/definitions"
+base = f"http://{os.environ['SCO_HOST']}:{os.environ['SCO_WEB_PORT']}/api/{os.environ['SCO_NAMESPACE']}/scbi/v1/kpi/definitions"
 
 for kpi in kpis:
     try:

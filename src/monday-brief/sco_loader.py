@@ -68,13 +68,13 @@ def build_brief_from_sco(client: ScoClient, *, as_of: date = DEFAULT_AS_OF) -> M
     lots = [InventoryLot.from_record(r) for r in inv_rows]
 
     sup_rows = client.query(
-        "SELECT s.uid AS supplierId, s.name AS supplierName, "
+        "SELECT s.uid AS supplierId, %EXACT(s.name) AS supplierName, "
         "COUNT(sh.ID) AS totalDeliveries, "
         "SUM(CASE WHEN sh.deliveredDateTime <= sh.requestedTimeOfArrival THEN 1 ELSE 0 END) AS onTimeDeliveries "
         "FROM SC_Data.Supplier s "
         "LEFT JOIN SC_Data.SupplyShipment sh "
         "ON sh.supplierId = s.uid AND sh.status = 'Delivered' "
-        "GROUP BY s.uid, s.name"
+        "GROUP BY s.uid, %EXACT(s.name)"
     )
     suppliers = [
         SupplierPerformance(
@@ -112,11 +112,11 @@ def build_brief_from_sco(client: ScoClient, *, as_of: date = DEFAULT_AS_OF) -> M
     late_count = int(late_rows[0]["cnt"]) if late_rows else 0
 
     rev_rows = client.query(
-        "SELECT l.productId AS productId, COALESCE(p.name, l.productId) AS productName, "
+        "SELECT l.productId AS productId, COALESCE(%EXACT(p.name), l.productId) AS productName, "
         "SUM(l.value) AS revenue, MAX(l.valueCurrency) AS currency "
         "FROM SC_Data.SalesOrderLine l "
         "LEFT JOIN SC_Data.Product p ON p.uid = l.productId "
-        "GROUP BY l.productId, p.name"
+        "GROUP BY l.productId, %EXACT(p.name)"
     )
     revenues = [
         ProductRevenue(
