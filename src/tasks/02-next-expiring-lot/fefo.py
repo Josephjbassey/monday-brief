@@ -7,7 +7,7 @@ InterSystems IRIS Embedded Python (for Task 2: Next-Expiring Lot API).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Iterable, Optional
 
 DEFAULT_AS_OF = date(2026, 12, 11)
@@ -106,12 +106,23 @@ def parse_expiration_date(value: str) -> date:
 
 
 def parse_expiration_datetime(value: str) -> datetime:
-    """Parse ISO date or 'YYYY-MM-DD HH:MM:SS' timestamp into a datetime."""
+    """Parse ISO date, timestamp, or IRIS $H string into a naive UTC datetime."""
     text = value.strip()
     if not text:
         raise ValueError("Expiration date cannot be empty.")
+
+    # Support IRIS logical $HOROLOG format: "67550" or "67550,43200"
+    if "," in text:
+        d_part, _, s_part = text.partition(",")
+        if d_part.isdigit() and s_part.isdigit():
+            return datetime(1840, 12, 31) + timedelta(days=int(d_part), seconds=int(s_part))
+    elif text.isdigit() and len(text) <= 6:
+        return datetime(1840, 12, 31) + timedelta(days=int(text))
+
     try:
         dt = datetime.fromisoformat(text)
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
         return dt
     except ValueError:
         d = datetime.strptime(text[:10], "%Y-%m-%d").date()

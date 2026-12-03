@@ -6,14 +6,35 @@ Instead of hunting across separate screens on a Monday morning in December, Sam 
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart LR
+  CSV["CrunchCo Dataset (17 CSVs)"] -->|"Workbench Loader (/api/sample-data/load)"| SCDATA["SCO SC_Data Tables"]
+  HUM["Recorded Humidity Feed (CSV / mock_weather_server.py)"] -->|"Embedded Python Ingest"| HUMTBL["SC_HolidayRush.HumidityReading"]
+  SCDATA --> CUBES["5 DeepSee Cubes (SC.Workbench.Cube.*)"]
+  HUMTBL --> CUBES
+  CUBES --> KPIS["4 Business KPIs (/api/SC/scbi/v1)"]
+  HUMTBL -->|"POST /api/SC/scdata/v1/issues (idempotent)"| ISSUES["SC_Data.Issue (3 open)"]
+  SCDATA --> LOTAPI["Task 2 FEFO REST API (/api/SC/holidayrush/v1/lot/:id)"]
+  KPIS --> WB["SCO Workbench Dashboard (:3000)"]
+  ISSUES --> WB
+  CUBES --> WB
+  SCDATA --> BRIEF["Monday Brief CLI (cli.py --live)"]
+  LOTAPI --> BRIEF
+  HUMTBL --> BRIEF
+```
+
+---
+
 ## Contest Tasks Implemented
 
 | Task | SCO / IRIS Features | Implementation |
 |---|---|---|
-| **1. Supplier Performance KPI** | Analytics Cube + Business KPI | `CrunchCoSupplyShipmentCube` (`1,777` facts) + `SupplierOnTimeDelivery` KPI (on-time vs. promised `committedTimeOfArrival`, `60%` overall) |
+| **1. Supplier Performance KPI** | Analytics Cube + Business KPI | `CrunchCoSupplyShipmentCube` (`1,777` facts) + `SupplierOnTimeDelivery` KPI (on-time vs. promised `committedTimeOfArrival`, including overdue in-transit shipments: `994/1,689 = 58.9%`) |
 | **2. Next-Expiring Lot API** | SCO Inventory + IRIS REST + Embedded Python | `/api/SC/holidayrush/v1/lot/:productId` ([LotAPI.cls](src/cls/SC/HolidayRush/LotAPI.cls), [fefo.py](src/tasks/02-next-expiring-lot/fefo.py)) — skips expired (`<= 2026-12-11`), zero-qty, missing-expiry, and 3-week cutoff (`<= 2027-01-01`) lots |
-| **3. Humidity Alerts** | Data Integration + Business KPI + Issue Management | Recorded mock feed ([humidity_readings.csv](data/humidity-mock/humidity_readings.csv)) extending `dataset/` → [HumidityReading.cls](src/cls/SC/HolidayRush/HumidityReading.cls) → `CrunchCoHumidityCube` + `WarehouseHumidityAlert` KPI (`3` current breaches) → `3` open issues in `SC_Data.Issue` |
-| **4. Warehouse Dashboard & Monday Brief** | Analytics Cubes + Business KPIs + Workbench Dashboard + CLI | 5-tile Workbench Dashboard ([dashboard.json](src/workbench-export/dashboard.json)) deployed by `bootstrap.sh`, covering `% expiring inventory` (`52%`), `# late sales orders` (`11` open/partial), `total revenue by product`, plus [Monday Brief CLI](src/monday-brief/cli.py) (`--live` and offline CSV modes) |
+| **3. Humidity Alerts** | Embedded Python Ingest + Business KPI + Issue Management REST API | Recorded feed ([humidity_readings.csv](data/humidity-mock/humidity_readings.csv) / [mock_weather_server.py](src/tasks/03-humidity-alerts/mock_weather_server.py)) → [HumidityReading.cls](src/cls/SC/HolidayRush/HumidityReading.cls) → `CrunchCoHumidityCube` + `WarehouseHumidityAlert` KPI (`3` current breaches) → idempotent `POST /api/SC/scdata/v1/issues` |
+| **4. Warehouse Dashboard & Monday Brief** | Analytics Cubes + Business KPIs + Workbench Dashboard + CLI | 6-tile Workbench Dashboard ([dashboard.json](src/workbench-export/dashboard.json)) deployed by `bootstrap.sh`, covering `% expiring inventory` (`52%`), `# late sales orders` (`11` open/partial), `total revenue by product`, open issues table, plus [Monday Brief CLI](src/monday-brief/cli.py) (`--live` and offline CSV modes) |
 
 ---
 
@@ -24,7 +45,7 @@ Instead of hunting across separate screens on a Monday morning in December, Sam 
 On a Monday morning in December (`2026-12-11` snapshot):
 1. Sam runs `python3 src/monday-brief/cli.py --live --item PART001` (or opens the Workbench Dashboard at `http://localhost:3000`).
 2. **Humidity Alerts:** Spots 3 active storm breaches (`ZONE-DOCK` 71.2%, `ZONE-COOKIES` 67.5%, `ZONE-CANDY` 61.3%) raised in SCO Issue Management.
-3. **Supplier Performance:** Reviews delivered on-time rate against promised (`CommittedDeliveryDate`) by supplier (`59.6%` overall).
+3. **Supplier Performance:** Reviews on-time delivery against promised (`CommittedDeliveryDate`, including overdue in-transit shipments) by supplier (`58.9%` overall).
 4. **Expiring Stock & FEFO Pick:** Sees `51.7%` (`62/120` lots) expired or within the 3-week cutoff, and queries `/api/SC/holidayrush/v1/lot/PART001` to pick the oldest good lot (`179458b8-4e8d-4c9a-9d5d-e45fe68c8012`, expiring `2028-01-14`).
 5. **Warehouse Health:** Tracks `11` late `Open`/`PartialShip` sales orders and top-revenue holiday baskets (`PROD007` at `$79,641.15 USD`).
 
@@ -43,15 +64,16 @@ git clone https://github.com/Josephjbassey/monday-brief.git
 cd sc-developer-contest-setup
 ./setup.sh
 ```
+- **Linux permissions note:** If the `sco` container fails on `./external`, run `chown -R 51773:51773 sco-ce-setup/external` and restart with `docker compose -f sco-ce-setup/docker-compose.yml restart`.
+- **CE password note:** If `http://localhost:52773` returns `401`, run `do ##class(Security.Users).UnExpireUserPasswords("*")` in `%SYS`.
 - SCO Management Portal: `http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen?$NAMESPACE=SC`
 - SCO Workbench: `http://localhost:3000`
-- **CE Gotchas:** If `external/` fails to initialize on Linux, set `chown -R 51773:51773 sco-ce-setup/external`. If `52773` returns `401`, run `do ##class(Security.Users).UnExpireUserPasswords("*")` in `%SYS`.
 
 ### 2. Configure `.env` & Load CrunchCo Dataset
 ```bash
 cd ../monday-brief
 cp .env.example .env
-# Edit .env and set SCO_PASSWORD=CHANGE_ME to your SCO password
+# Edit .env and set SCO_PASSWORD='CHANGE_ME' to your SCO password
 python3 scripts/load_crunchco.py ../sc-developer-contest-setup/dataset
 ```
 
@@ -60,6 +82,7 @@ python3 scripts/load_crunchco.py ../sc-developer-contest-setup/dataset
 chmod +x scripts/bootstrap.sh scripts/smoke-test.sh
 ./scripts/bootstrap.sh
 ```
+*(Option B — IPM/ZPM inside IRIS namespace `SC`: `zpm "load /path/to/monday-brief"`; then run `bootstrap.sh` for Business KPIs and the Workbench Dashboard.)*
 
 ### 4. Verify End-to-End & Run Sam's Monday Brief
 ```bash
@@ -69,7 +92,7 @@ python3 -m unittest discover -s tests -v
 # Live smoke test against SCO + Workbench
 ./scripts/smoke-test.sh
 
-# Run Monday Brief directly against live SCO
+# Run Monday Brief directly against live SCO (reads .env automatically)
 python3 src/monday-brief/cli.py --live --item PART001
 ```
 
@@ -83,21 +106,8 @@ Base URL: `http://localhost:52773/api/SC/holidayrush/v1` (HTTP Basic Auth)
 ---
 
 ## Troubleshooting
-- **`401 Unauthorized` on `52773`:** Verify `SCO_USER=SuperUser` and `SCO_PASSWORD` in `.env`, or run `UnExpireUserPasswords("*")` in `%SYS`.
-- **`webgateway` returns `502`/`503` after cold boot:** Run `docker restart webgateway` once `sco-ce-setup-sco-1` shows `(healthy)`.
-
----
-
-## Project Layout
-- `src/cls/SC/HolidayRush/` — `LotAPI.cls`, `HumidityReading.cls` (IPM `<SourcesRoot>src/cls</SourcesRoot>`)
-- `src/cls/SC/Workbench/Cube/` — 5 DeepSee cube `.cls` definitions
-- `src/tasks/02-next-expiring-lot/` — Embedded Python FEFO core & IRIS SQL adapter
-- `src/workbench-export/` — Exported `kpis.json` and `dashboard.json`
-- `src/monday-brief/` — Monday Brief aggregator, live SCO loader, offline CSV loader, and CLI
-- `data/humidity-mock/` — Recorded mock humidity-by-zone feed extending `dataset/`
-- `scripts/` — `load_crunchco.py`, `bootstrap.sh`, and `smoke-test.sh`
-- `tests/` — Unit tests (`unittest`)
-- `module.xml` — InterSystems IPM/ZPM package definition
+- **`401 Unauthorized` on `52773`:** Verify `SCO_USER='SuperUser'` and `SCO_PASSWORD` in `.env`, or run `UnExpireUserPasswords("*")` in `%SYS`.
+- **`webgateway` returns `502`/`503` after cold boot:** Run `docker restart webgateway` once the SCO container shows `(healthy)`.
 
 ---
 

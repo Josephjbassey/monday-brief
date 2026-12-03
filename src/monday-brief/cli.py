@@ -19,6 +19,19 @@ from csv_loader import build_brief_from_csv, load_inventory_lots  # noqa: E402
 from fefo import select_next_expiring_lot  # noqa: E402
 from sco_loader import ScoClient, build_brief_from_sco  # noqa: E402
 
+
+def _load_dotenv(env_path: Path) -> None:
+    if not env_path.is_file():
+        return
+    for raw in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, _, v = line.partition("=")
+        k, v = k.strip(), v.strip().strip('"').strip("'")
+        if k and v and k not in os.environ:
+            os.environ[k] = v
+
 DEFAULT_DATASET_DIR = (
     Path(os.environ["CRUNCHCO_DATASET_DIR"])
     if os.environ.get("CRUNCHCO_DATASET_DIR")
@@ -28,6 +41,7 @@ DEFAULT_HUMIDITY_CSV = _THIS_DIR.parents[1] / "data" / "humidity-mock" / "humidi
 
 
 def main() -> int:
+    _load_dotenv(_THIS_DIR.parents[1] / ".env")
     parser = argparse.ArgumentParser(description="Render Sam's Monday Brief from CrunchCo CSVs.")
     parser.add_argument("--live", action="store_true", help="Query live SCO instance instead of local CSVs.")
     parser.add_argument("--dataset-dir", type=Path, default=DEFAULT_DATASET_DIR)

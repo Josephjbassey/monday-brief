@@ -25,9 +25,58 @@ Property isBreach As %Boolean [ SqlComputeCode = {Set {*}=({relativeHumidityPct}
 
 Index UidIdx On uid [ IdKey, Unique ];
 
+ClassMethod UpsertReadings(rowsJson As %String) As %Integer [ Language = python ]
+{
+    import json
+    import iris
+
+    rows = json.loads(rowsJson)
+    parsed = []
+    latest_by_zone = {}
+    for row in rows:
+        uid = row["reading_id"].strip()
+        loc = row["location_id"].strip()
+        zone = row["zone_id"].strip()
+        ts = row["timestamp"].strip().replace("T", " ")
+        if len(ts) == 16:
+            ts += ":00"
+        parsed.append((uid, loc, zone, row["zone_name"].strip(), ts,
+                       float(row["relative_humidity_pct"]), float(row["temperature_c"]),
+                       float(row["threshold_pct"]), row["source"].strip()))
+        key = (loc, zone)
+        if key not in latest_by_zone or ts > latest_by_zone[key][0]:
+            latest_by_zone[key] = (ts, uid)
+
+    latest_uids = {v[1] for v in latest_by_zone.values()}
+    iris.sql.exec("UPDATE SC_HolidayRush.HumidityReading SET isLatest = 0")
+
+    for uid, loc, zone, zname, ts, hum, temp, thresh, src in parsed:
+        is_latest = 1 if uid in latest_uids else 0
+        iris.sql.exec(
+            "INSERT OR UPDATE INTO SC_HolidayRush.HumidityReading "
+            "(uid, locationId, zoneId, zoneName, readingTimestamp, relativeHumidityPct, temperatureC, thresholdPct, source, isLatest) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            uid, loc, zone, zname, ts, hum, temp, thresh, src, is_latest,
+        )
+    return len(parsed)
+}
+
+ClassMethod IngestFromUrl(url As %String) As %Integer [ Language = python ]
+{
+    import json
+    import urllib.request
+    import iris
+
+    with urllib.request.urlopen(url, timeout=15) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    rows = payload.get("readings", payload)
+    return iris.cls("SC.HolidayRush.HumidityReading").UpsertReadings(json.dumps(rows))
+}
+
 ClassMethod IngestFromCsv(filePath As %String = "/external/holidayrush/humidity_readings.csv") As %Integer [ Language = python ]
 {
     import csv
+    import json
     import os
     import iris
 
@@ -36,61 +85,66 @@ ClassMethod IngestFromCsv(filePath As %String = "/external/holidayrush/humidity_
         if os.path.isfile(alt):
             filePath = alt
 
-    rows = []
-    latest_by_zone = {}
     with open(filePath, "r", encoding="utf-8", newline="") as handle:
-        for row in csv.DictReader(handle):
-            uid = row["reading_id"].strip()
-            loc = row["location_id"].strip()
-            zone = row["zone_id"].strip()
-            ts = row["timestamp"].strip().replace("T", " ")
-            if len(ts) == 16:
-                ts += ":00"
-            rows.append((uid, loc, zone, row["zone_name"].strip(), ts,
-                         float(row["relative_humidity_pct"]), float(row["temperature_c"]),
-                         float(row["threshold_pct"]), row["source"].strip()))
-            key = (loc, zone)
-            if key not in latest_by_zone or ts > latest_by_zone[key][0]:
-                latest_by_zone[key] = (ts, uid)
-
-    latest_uids = {v[1] for v in latest_by_zone.values()}
-    iris.sql.exec("UPDATE SC_HolidayRush.HumidityReading SET isLatest = 0")
-
-    for uid, loc, zone, zname, ts, hum, temp, thresh, src in rows:
-        is_latest = 1 if uid in latest_uids else 0
-        iris.sql.exec(
-            "INSERT OR UPDATE INTO SC_HolidayRush.HumidityReading "
-            "(uid, locationId, zoneId, zoneName, readingTimestamp, relativeHumidityPct, temperatureC, thresholdPct, source, isLatest) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            uid, loc, zone, zname, ts, hum, temp, thresh, src, is_latest,
-        )
-    return len(rows)
+        rows = list(csv.DictReader(handle))
+    return iris.cls("SC.HolidayRush.HumidityReading").UpsertReadings(json.dumps(rows))
 }
 
-ClassMethod EvaluateIssues() As %Integer [ Language = python ]
+ClassMethod EvaluateIssues(scoUser As %String = "SuperUser", scoPassword As %String = "", baseUrl As %String = "http://localhost:52773/api/SC/scdata/v1/issues") As %Integer [ Language = python ]
 {
+    import base64
     import json
+    import os
+    import urllib.error
+    import urllib.request
     import iris
+
+    user = scoUser or os.environ.get("SCO_USER", "SuperUser")
+    pwd = scoPassword or os.environ.get("SCO_PASSWORD", "")
+    headers = {"Content-Type": "application/json"}
+    if pwd:
+        token = base64.b64encode(f"{user}:{pwd}".encode("utf-8")).decode("ascii")
+        headers["Authorization"] = f"Basic {token}"
 
     rs = iris.sql.exec(
         "SELECT uid, locationId, zoneId, zoneName, readingTimestamp, relativeHumidityPct, thresholdPct "
         "FROM SC_HolidayRush.HumidityReading WHERE isLatest = 1 AND isBreach = 1"
     )
-    raised = 0
+    created = 0
     for row in rs:
         uid, loc, zone, zname, ts, hum, thresh = row[0], row[1], row[2], row[3], str(row[4]), float(row[5]), float(row[6])
         issue_uid = f"HUM-ISSUE-{loc}-{zone}"
+
+        # Idempotent check: never reopen an issue Sam already closed.
+        existing = list(iris.sql.exec("SELECT status FROM SC_Data.Issue WHERE uid = ?", issue_uid))
+        if existing:
+            continue
+
         desc = f"High humidity in {zname} ({zone}) at {loc}: {hum:.1f}% RH exceeds {thresh:.1f}% threshold."
-        data = json.dumps({"uid": uid, "locationId": loc, "zoneId": zone, "zoneName": zname, "timestamp": ts, "humidity": hum, "threshold": thresh})
-        iris.sql.exec(
-            "INSERT OR UPDATE INTO SC_Data.Issue "
-            "(uid, description, severity, urgency, status, triggerType, triggerObjectId, "
-            "impactedObjectType, impactedObjectId, issueCategory, source, issueData) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            issue_uid, desc, 1, 1, "open", "KPI", "WarehouseHumidityAlert", "Location", loc, "Humidity", "WarehouseHumidityAlert", data,
-        )
-        raised += 1
-    return raised
+        body = {
+            "uid": issue_uid,
+            "description": desc,
+            "severity": 1,
+            "urgency": 1,
+            "status": "open",
+            "triggerType": "KPI",
+            "triggerObjectId": "WarehouseHumidityAlert",
+            "impactedObjectType": "Location",
+            "impactedObjectId": loc,
+            "issueCategory": "Humidity",
+            "source": "WarehouseHumidityAlert",
+            "issueData": json.dumps({"uid": uid, "locationId": loc, "zoneId": zone, "zoneName": zname, "timestamp": ts, "humidity": hum, "threshold": thresh}),
+        }
+        req = urllib.request.Request(baseUrl, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                if resp.status in (200, 201):
+                    created += 1
+        except urllib.error.HTTPError as exc:
+            if exc.code == 409:
+                continue
+            raise
+    return created
 }
 
 Storage Default

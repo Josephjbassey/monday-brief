@@ -4,6 +4,8 @@
     <Module>
       <Name>monday-brief</Name>
       <Version>1.0.0</Version>
+      <Author>Joseph Bassey John</Author>
+      <License>MIT</License>
       <Description>CrunchCo Monday Brief: Supplier OTD KPI, Embedded Python FEFO Lot API, Humidity Alerts, and Warehouse Dashboard on InterSystems SCO</Description>
       <Packaging>module</Packaging>
       <SourcesRoot>src/cls</SourcesRoot>
@@ -19,7 +21,31 @@
         Recurse="1"
       />
       <Invoke Class="SC.HolidayRush.HumidityReading" Method="IngestFromCsv" Phase="Activate" When="After" />
-      <Invoke Class="SC.HolidayRush.HumidityReading" Method="EvaluateIssues" Phase="Activate" When="After" />
+      <Invoke Class="%DeepSee.Utils" Method="%BuildCube" Phase="Activate" When="After">
+        <Arg>CrunchCoSupplyShipmentCube</Arg>
+        <Arg>0</Arg>
+        <Arg>0</Arg>
+      </Invoke>
+      <Invoke Class="%DeepSee.Utils" Method="%BuildCube" Phase="Activate" When="After">
+        <Arg>CrunchCoProductInventoryCube</Arg>
+        <Arg>0</Arg>
+        <Arg>0</Arg>
+      </Invoke>
+      <Invoke Class="%DeepSee.Utils" Method="%BuildCube" Phase="Activate" When="After">
+        <Arg>CrunchCoSalesOrderCube</Arg>
+        <Arg>0</Arg>
+        <Arg>0</Arg>
+      </Invoke>
+      <Invoke Class="%DeepSee.Utils" Method="%BuildCube" Phase="Activate" When="After">
+        <Arg>CrunchCoSalesOrderLineCube</Arg>
+        <Arg>0</Arg>
+        <Arg>0</Arg>
+      </Invoke>
+      <Invoke Class="%DeepSee.Utils" Method="%BuildCube" Phase="Activate" When="After">
+        <Arg>CrunchCoHumidityCube</Arg>
+        <Arg>0</Arg>
+        <Arg>0</Arg>
+      </Invoke>
     </Module>
   </Document>
 </Export>

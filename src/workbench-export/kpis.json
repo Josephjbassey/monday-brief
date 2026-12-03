@@ -55,11 +55,11 @@
       "cube": "CrunchCoSupplyShipmentCube",
       "valueType": "percentage",
       "kpiConditions": [
-        "[Status].[H1].[Status].&[Delivered]",
+        "[EvalScope].[H1].[InScope].&[1]",
         "[OnTimeFlag].[H1].[OnTimeFlag].&[1]"
       ],
       "baseConditions": [
-        "[Status].[H1].[Status].&[Delivered]"
+        "[EvalScope].[H1].[InScope].&[1]"
       ],
       "kpiDimensions": [
         {

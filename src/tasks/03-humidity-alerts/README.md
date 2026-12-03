@@ -1,5 +1,8 @@
 # 03-humidity-alerts
 
-Not implemented yet.
+Task 3: Humidity Alerts for CrunchCo's warehouse (`LOC-WARE-001`).
 
-Will contain the Data Integration, Business KPI, and Issue Management artifacts for Task 3: ingesting recorded humidity data for CrunchCo's warehouse (`LOC-WARE-001`) and raising an issue when humidity exceeds threshold.
+- Persistent SCO class + Embedded Python ingestors (`IngestFromUrl`, `IngestFromCsv`) + idempotent REST issue creator (`EvaluateIssues` via `POST /api/SC/scdata/v1/issues`): [HumidityReading.cls](../../cls/SC/HolidayRush/HumidityReading.cls)
+- External mock weather HTTP feed (no API key required): `mock_weather_server.py` (serves [humidity_readings.csv](../../../data/humidity-mock/humidity_readings.csv) as JSON)
+- Cube: [CrunchCoHumidityCube.cls](../../cls/SC/Workbench/Cube/CrunchCoHumidityCube.cls) (`LatestFlag` + `BreachFlag`)
+- KPI (`WarehouseHumidityAlert`): [kpis.json](../../workbench-export/kpis.json) (`3` active zone breaches)

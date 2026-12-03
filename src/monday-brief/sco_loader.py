@@ -70,11 +70,15 @@ def build_brief_from_sco(client: ScoClient, *, as_of: date = DEFAULT_AS_OF) -> M
     sup_rows = client.query(
         "SELECT s.uid AS supplierId, %EXACT(s.name) AS supplierName, "
         "COUNT(sh.ID) AS totalDeliveries, "
-        "SUM(CASE WHEN sh.deliveredDateTime <= sh.committedTimeOfArrival THEN 1 ELSE 0 END) AS onTimeDeliveries "
+        "SUM(CASE WHEN sh.status = 'Delivered' AND sh.deliveredDateTime <= sh.committedTimeOfArrival THEN 1 ELSE 0 END) AS onTimeDeliveries "
         "FROM SC_Data.Supplier s "
         "LEFT JOIN SC_Data.SupplyShipment sh "
-        "ON sh.supplierId = s.uid AND sh.status = 'Delivered' "
-        "GROUP BY s.uid, %EXACT(s.name)"
+        "ON sh.supplierId = s.uid AND ("
+        "sh.status = 'Delivered' OR "
+        "(sh.status = 'Shipped' AND sh.committedTimeOfArrival IS NOT NULL "
+        "AND SUBSTR(CAST(sh.committedTimeOfArrival AS VARCHAR(32)), 1, 10) < ?)) "
+        "GROUP BY s.uid, %EXACT(s.name)",
+        [as_of.isoformat()],
     )
     suppliers = [
         SupplierPerformance(

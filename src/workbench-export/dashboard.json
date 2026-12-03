@@ -1,89 +1,77 @@
 {
-  "config": {
-    "schemaVersion": 1,
-    "tiles": [
-      {
-        "id": "tile-supplier-otd",
-        "kind": "chart",
-        "title": "Supplier On-Time Delivery %",
-        "layout": {
-          "w": 2,
-          "h": 1
-        },
-        "selection": {
-          "source": "kpi",
-          "kpi": "SupplierOnTimeDelivery",
-          "expandDimension": "supplier",
-          "chartType": "bar"
-        }
-      },
-      {
-        "id": "tile-expiring-inventory",
-        "kind": "chart",
-        "title": "% Expiring Inventory (3-Week Window)",
-        "layout": {
-          "w": 1,
-          "h": 1
-        },
-        "selection": {
-          "source": "kpi",
-          "kpi": "ExpiringInventoryPct",
-          "chartType": "kpi"
-        }
-      },
-      {
-        "id": "tile-late-sales-orders",
-        "kind": "chart",
-        "title": "# Late Open Sales Orders",
-        "layout": {
-          "w": 1,
-          "h": 1
-        },
-        "selection": {
-          "source": "kpi",
-          "kpi": "LateSalesOrdersCount",
-          "chartType": "kpi"
-        }
-      },
-      {
-        "id": "tile-humidity-alerts",
-        "kind": "chart",
-        "title": "Warehouse Humidity Breach Count",
-        "layout": {
-          "w": 1,
-          "h": 1
-        },
-        "selection": {
-          "source": "kpi",
-          "kpi": "WarehouseHumidityAlert",
-          "expandDimension": "zone",
-          "chartType": "bar"
-        }
-      },
-      {
-        "id": "tile-revenue-by-product",
-        "kind": "chart",
-        "title": "Total Revenue by Product",
-        "layout": {
-          "w": 2,
-          "h": 1
-        },
-        "selection": {
-          "source": "cube",
-          "cube": "CrunchCoSalesOrderLineCube",
-          "measures": [
-            "TotalValue"
-          ],
-          "dimensions": [
-            {
-              "name": "Product",
-              "role": "category"
-            }
-          ],
-          "topN": 10,
-          "chartType": "bar"
-        }
+  "schemaVersion": 1,
+  "tiles": [
+    {
+      "id": "tile-supplier-otd",
+      "kind": "chart",
+      "title": "Supplier On-Time Delivery %",
+      "layout": { "w": 2, "h": 1 },
+      "selection": {
+        "source": "kpi",
+        "kpi": "SupplierOnTimeDelivery",
+        "expandDimension": "supplier",
+        "chartType": "bar"
       }
-    ]
-  }
+    },
+    {
+      "id": "tile-expiring-inventory",
+      "kind": "chart",
+      "title": "% Expiring Inventory (3-Week Window)",
+      "layout": { "w": 1, "h": 1 },
+      "selection": {
+        "source": "kpi",
+        "kpi": "ExpiringInventoryPct",
+        "chartType": "solidgauge"
+      }
+    },
+    {
+      "id": "tile-late-sales-orders",
+      "kind": "chart",
+      "title": "# Late Open Sales Orders",
+      "layout": { "w": 1, "h": 1 },
+      "selection": {
+        "source": "kpi",
+        "kpi": "LateSalesOrdersCount",
+        "chartType": "solidgauge"
+      }
+    },
+    {
+      "id": "tile-humidity-alerts",
+      "kind": "chart",
+      "title": "Active Warehouse Humidity Breaches",
+      "layout": { "w": 1, "h": 1 },
+      "selection": {
+        "source": "kpi",
+        "kpi": "WarehouseHumidityAlert",
+        "expandDimension": "zone",
+        "chartType": "bar"
+      }
+    },
+    {
+      "id": "tile-revenue-by-product",
+      "kind": "chart",
+      "title": "Total Revenue by Product",
+      "layout": { "w": 2, "h": 1 },
+      "selection": {
+        "source": "cube",
+        "cube": "CrunchCoSalesOrderLineCube",
+        "measures": ["TotalValue"],
+        "dimensions": [
+          { "name": "Product", "role": "category" }
+        ],
+        "topN": 10,
+        "chartType": "bar"
+      }
+    },
+    {
+      "id": "tile-open-issues",
+      "kind": "table",
+      "title": "Open Humidity & Warehouse Issues",
+      "layout": { "w": 3, "h": 1 },
+      "selection": {
+        "table": "SC_Data.Issue",
+        "columns": ["uid", "description", "severity", "status", "impactedObjectId"]
+      }
+    }
+  ]
 }

@@ -1,6 +1,7 @@
 # 04-warehouse-dashboard
 
-Task 4: Warehouse Dashboard (`% expiring inventory`, `# late sales orders`, `total revenue by product`, plus Tasks 1–3).
+Task 4: Warehouse Dashboard (`% expiring inventory`, `# late sales orders`, `total revenue by product`, plus Tasks 1–3 and open issues).
 
-### Files
-- `dashboard_draft.json` — draft `DashboardConfig` (`schemaVersion: 1`) matching `sco-workbench`'s dashboard schema, to be finalized and exported from Workbench after Gate 0.
+- Cubes: `src/cls/SC/Workbench/Cube/*.cls`
+- Deployed KPIs & Dashboard: [kpis.json](../../workbench-export/kpis.json), [dashboard.json](../../workbench-export/dashboard.json)
+- Pre-Gate 0 reference draft: `dashboard_draft.json`

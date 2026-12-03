@@ -18,7 +18,12 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   </dimension>
   <dimension name="OnTimeFlag" disabled="false" hasAll="false" allCaption="All OnTime" allDisplayName="OnTimeFlag" type="data" hidden="false" showHierarchies="default">
     <hierarchy name="H1" disabled="false" hidden="false">
-      <level name="OnTimeFlag" disabled="false" sourceExpression="$S(%source.status=&quot;Delivered&quot;&amp;&amp;(%source.deliveredDateTime'=&quot;&quot;)&amp;&amp;(%source.committedTimeOfArrival'=&quot;&quot;)&amp;&amp;(%source.committedTimeOfArrival]%source.deliveredDateTime||(%source.deliveredDateTime=%source.committedTimeOfArrival)):1,%source.status=&quot;Delivered&quot;:0,1:&quot;N/A&quot;)" list="false" useDisplayValue="true" useAsFilter="true" hidden="false" factNumber="4" />
+      <level name="OnTimeFlag" disabled="false" sourceExpression="$S(%source.status=&quot;Delivered&quot;&amp;&amp;(%source.deliveredDateTime'=&quot;&quot;)&amp;&amp;(%source.committedTimeOfArrival'=&quot;&quot;)&amp;&amp;(%source.committedTimeOfArrival]%source.deliveredDateTime||(%source.deliveredDateTime=%source.committedTimeOfArrival)):1,%source.status=&quot;Delivered&quot;:0,%source.status=&quot;Shipped&quot;&amp;&amp;(%source.committedTimeOfArrival'=&quot;&quot;)&amp;&amp;(&quot;2026-12-11&quot;]$E(%source.committedTimeOfArrival,1,10)):0,1:&quot;N/A&quot;)" list="false" useDisplayValue="true" useAsFilter="true" hidden="false" factNumber="4" />
+    </hierarchy>
+  </dimension>
+  <dimension name="EvalScope" disabled="false" hasAll="false" allCaption="All Eval" allDisplayName="EvalScope" type="data" hidden="false" showHierarchies="default">
+    <hierarchy name="H1" disabled="false" hidden="false">
+      <level name="InScope" disabled="false" sourceExpression="$S(%source.status=&quot;Delivered&quot;:1,%source.status=&quot;Shipped&quot;&amp;&amp;(%source.committedTimeOfArrival'=&quot;&quot;)&amp;&amp;(&quot;2026-12-11&quot;]$E(%source.committedTimeOfArrival,1,10)):1,1:0)" list="false" useDisplayValue="true" useAsFilter="true" hidden="false" factNumber="5" />
     </hierarchy>
   </dimension>
 </cube>

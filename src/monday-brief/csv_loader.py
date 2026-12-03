@@ -32,8 +32,8 @@ def _parse_dt_date(raw: str) -> Optional[date]:
         return datetime.strptime(text[:10], "%Y-%m-%d").date()
 
 
-def load_supplier_performance(dataset_dir: Path) -> list[SupplierPerformance]:
-    """Compute delivered on-time performance by supplier (DeliveryDate <= CommittedDeliveryDate)."""
+def load_supplier_performance(dataset_dir: Path, *, as_of: date = DEFAULT_AS_OF) -> list[SupplierPerformance]:
+    """Compute on-time performance by supplier (DeliveryDate <= CommittedDeliveryDate, plus overdue in-transit)."""
     names: dict[str, str] = {}
     with (dataset_dir / "suppliers.csv").open("r", encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
@@ -44,16 +44,20 @@ def load_supplier_performance(dataset_dir: Path) -> list[SupplierPerformance]:
 
     with (dataset_dir / "supplyShipments.csv").open("r", encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
-            if row["Status"].strip() != "Delivered":
-                continue
+            status = row["Status"].strip()
             sid = row["SupplierId"].strip()
-            deliv = _parse_dt_date(row.get("DeliveryDate", ""))
             committed = _parse_dt_date(row.get("CommittedDeliveryDate", ""))
-            if deliv is None or committed is None:
+            if committed is None:
                 continue
-            totals[sid] = totals.get(sid, 0) + 1
-            if deliv <= committed:
-                on_time[sid] = on_time.get(sid, 0) + 1
+            if status == "Delivered":
+                deliv = _parse_dt_date(row.get("DeliveryDate", ""))
+                if deliv is None:
+                    continue
+                totals[sid] = totals.get(sid, 0) + 1
+                if deliv <= committed:
+                    on_time[sid] = on_time.get(sid, 0) + 1
+            elif status == "Shipped" and committed < as_of:
+                totals[sid] = totals.get(sid, 0) + 1
 
     return [
         SupplierPerformance(
@@ -121,7 +125,7 @@ def build_brief_from_csv(
     """Build Sam's Monday Brief from CrunchCo CSVs and the recorded humidity feed."""
     return build_monday_brief(
         lots=load_inventory_lots(dataset_dir),
-        suppliers=load_supplier_performance(dataset_dir),
+        suppliers=load_supplier_performance(dataset_dir, as_of=as_of),
         humidity_readings=load_humidity_csv(humidity_csv),
         late_sales_orders_count=count_late_open_sales_orders(dataset_dir, as_of=as_of),
         product_revenues=load_product_revenues(dataset_dir),
