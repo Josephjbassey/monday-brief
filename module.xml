@@ -4,8 +4,10 @@
     <Module>
       <Name>monday-brief</Name>
       <Version>1.0.0</Version>
-      <Author>Joseph Bassey John</Author>
-      <License>MIT</License>
+      <Author>
+        <Person>Joseph Bassey John</Person>
+        <License>MIT</License>
+      </Author>
       <Description>CrunchCo Monday Brief: Supplier OTD KPI, Embedded Python FEFO Lot API, Humidity Alerts, and Warehouse Dashboard on InterSystems SCO</Description>
       <Packaging>module</Packaging>
       <SourcesRoot>src/cls</SourcesRoot>

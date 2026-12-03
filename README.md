@@ -111,6 +111,30 @@ Base URL: `http://localhost:52773/api/SC/holidayrush/v1` (HTTP Basic Auth)
 
 ---
 
+## Optional: External HTTP Humidity Feed Demo
+Instead of reading the local CSV file directly, you can run the zero-dependency mock weather server on the host and pull from IRIS via `IngestFromUrl`:
+```bash
+python3 src/tasks/03-humidity-alerts/mock_weather_server.py
+# Inside IRIS namespace SC:
+#   w ##class(SC.HolidayRush.HumidityReading).IngestFromUrl("http://host.docker.internal:8765/humidity")
+```
+
+---
+
+## Project Layout
+- `src/cls/SC/HolidayRush/` — `LotAPI.cls`, `HumidityReading.cls` (IPM `<SourcesRoot>src/cls</SourcesRoot>`)
+- `src/cls/SC/Workbench/Cube/` — 5 DeepSee cube `.cls` definitions
+- `src/tasks/02-next-expiring-lot/` — Embedded Python FEFO core (`fefo.py`) & IRIS SQL adapter (`iris_adapter.py`)
+- `src/tasks/03-humidity-alerts/` — Optional external HTTP mock weather server (`mock_weather_server.py`)
+- `src/workbench-export/` — Exported `kpis.json` and `dashboard.json`
+- `src/monday-brief/` — Monday Brief aggregator, live SCO loader, offline CSV loader, and CLI
+- `data/humidity-mock/` — Recorded mock humidity-by-zone feed extending `dataset/`
+- `scripts/` — `load_crunchco.py`, `bootstrap.sh`, and `smoke-test.sh`
+- `tests/` — Unit tests (`unittest`)
+- `module.xml` — InterSystems IPM/ZPM package definition
+
+---
+
 ## Bonus Table
 
 | Bonus | Status | Notes |

@@ -77,8 +77,8 @@ printf 's app="/api/%s/holidayrush/v1",p("NameSpace")="%s",p("DispatchClass")="S
   | docker exec -i "${SCO_CONTAINER}" iris session IRIS -U %SYS | tail -n 5
 
 echo "== 4. Ingest humidity mock, raise issues via REST API, and build all 5 cubes =="
-printf 'w "Ingested=",##class(SC.HolidayRush.HumidityReading).IngestFromCsv("/external/holidayrush/humidity_readings.csv"),!\nw "IssuesCreated=",##class(SC.HolidayRush.HumidityReading).EvaluateIssues("%s","%s"),!\nf c="CrunchCoSupplyShipmentCube","CrunchCoProductInventoryCube","CrunchCoSalesOrderCube","CrunchCoSalesOrderLineCube","CrunchCoHumidityCube" { s sc=##class(%%DeepSee.Utils).%%BuildCube(c,0,0) w c," facts=",##class(%%DeepSee.Utils).%%GetCubeFactCount(c),! }\nh\n' "${SCO_USER}" "${SCO_PASSWORD}" \
-  | docker exec -i "${SCO_CONTAINER}" iris session IRIS -U "${SCO_NAMESPACE}" | grep -v "^Node:\|^Instance:\|^$\|^${SCO_NAMESPACE}>"
+printf 'w "Ingested=",##class(SC.HolidayRush.HumidityReading).IngestFromCsv("/external/holidayrush/humidity_readings.csv"),!\nw "IssuesCreated=",##class(SC.HolidayRush.HumidityReading).EvaluateIssues(),!\nf c="CrunchCoSupplyShipmentCube","CrunchCoProductInventoryCube","CrunchCoSalesOrderCube","CrunchCoSalesOrderLineCube","CrunchCoHumidityCube" { s sc=##class(%%DeepSee.Utils).%%BuildCube(c,0,0) w c," facts=",##class(%%DeepSee.Utils).%%GetCubeFactCount(c),! }\nh\n' \
+  | docker exec -i -e "SCO_USER=${SCO_USER}" -e "SCO_PASSWORD=${SCO_PASSWORD}" "${SCO_CONTAINER}" iris session IRIS -U "${SCO_NAMESPACE}" | grep -v "^Node:\|^Instance:\|^$\|^${SCO_NAMESPACE}>"
 
 echo "== 5. Deploy Business KPIs =="
 ROOT="${ROOT}" SCO_HOST="${SCO_HOST}" SCO_WEB_PORT="${SCO_WEB_PORT}" SCO_NAMESPACE="${SCO_NAMESPACE}" \
