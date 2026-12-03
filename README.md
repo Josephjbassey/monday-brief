@@ -82,7 +82,7 @@ python3 scripts/load_crunchco.py ../sc-developer-contest-setup/dataset
 chmod +x scripts/bootstrap.sh scripts/smoke-test.sh
 ./scripts/bootstrap.sh
 ```
-*(Option B — IPM/ZPM inside IRIS namespace `SC`: `zpm "load /path/to/monday-brief"`; then run `bootstrap.sh` for Business KPIs and the Workbench Dashboard.)*
+*(Note: IPM/ZPM is not pre-installed in the `2026.1-1.7.3` CE image, so `./scripts/bootstrap.sh` is the supported setup path. On an IPM-enabled instance, you can also run `zpm "load /path/to/monday-brief"` in namespace `SC` and then `./scripts/bootstrap.sh` for Business KPIs, issues, and the dashboard.)*
 
 ### 4. Verify End-to-End & Run Sam's Monday Brief
 ```bash
