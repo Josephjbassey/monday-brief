@@ -1,0 +1,20 @@
+reading_id,location_id,zone_id,zone_name,timestamp,relative_humidity_pct,temperature_c,threshold_pct,source
+HUM-001,LOC-WARE-001,ZONE-COOKIES,Soft Goods & Cookies Bay,2026-11-20T08:00:00,41.2,17.5,60.0,recorded-mock-weather-sensor
+HUM-002,LOC-WARE-001,ZONE-CANDY,Candy Cane & Mint Packaging,2026-11-20T08:00:00,39.8,17.2,55.0,recorded-mock-weather-sensor
+HUM-003,LOC-WARE-001,ZONE-CHOC,Chocolate Tempering Storage,2026-11-20T08:00:00,43.0,15.8,55.0,recorded-mock-weather-sensor
+HUM-004,LOC-WARE-001,ZONE-DOCK,North Receiving Dock,2026-11-20T08:00:00,46.5,14.1,60.0,recorded-mock-weather-sensor
+HUM-005,LOC-WARE-001,ZONE-COOKIES,Soft Goods & Cookies Bay,2026-12-01T08:00:00,44.6,17.1,60.0,recorded-mock-weather-sensor
+HUM-006,LOC-WARE-001,ZONE-CANDY,Candy Cane & Mint Packaging,2026-12-01T08:00:00,42.1,16.9,55.0,recorded-mock-weather-sensor
+HUM-007,LOC-WARE-001,ZONE-CHOC,Chocolate Tempering Storage,2026-12-01T08:00:00,44.0,15.5,55.0,recorded-mock-weather-sensor
+HUM-008,LOC-WARE-001,ZONE-DOCK,North Receiving Dock,2026-12-01T08:00:00,49.8,13.4,60.0,recorded-mock-weather-sensor
+HUM-009,LOC-WARE-001,ZONE-COOKIES,Soft Goods & Cookies Bay,2026-12-08T08:00:00,54.2,16.4,60.0,recorded-mock-weather-sensor
+HUM-010,LOC-WARE-001,ZONE-CANDY,Candy Cane & Mint Packaging,2026-12-08T08:00:00,51.0,16.2,55.0,recorded-mock-weather-sensor
+HUM-011,LOC-WARE-001,ZONE-DOCK,North Receiving Dock,2026-12-08T08:00:00,58.7,11.9,60.0,recorded-mock-weather-sensor
+HUM-012,LOC-WARE-001,ZONE-DOCK,North Receiving Dock,2026-12-09T18:00:00,66.4,9.8,60.0,recorded-mock-weather-sensor
+HUM-013,LOC-WARE-001,ZONE-COOKIES,Soft Goods & Cookies Bay,2026-12-10T06:00:00,63.8,15.9,60.0,recorded-mock-weather-sensor
+HUM-014,LOC-WARE-001,ZONE-CANDY,Candy Cane & Mint Packaging,2026-12-10T06:00:00,57.9,15.7,55.0,recorded-mock-weather-sensor
+HUM-015,LOC-WARE-001,ZONE-CHOC,Chocolate Tempering Storage,2026-12-10T06:00:00,48.5,15.3,55.0,recorded-mock-weather-sensor
+HUM-016,LOC-WARE-001,ZONE-DOCK,North Receiving Dock,2026-12-11T07:00:00,71.2,8.6,60.0,recorded-mock-weather-sensor
+HUM-017,LOC-WARE-001,ZONE-COOKIES,Soft Goods & Cookies Bay,2026-12-11T07:00:00,67.5,15.6,60.0,recorded-mock-weather-sensor
+HUM-018,LOC-WARE-001,ZONE-CANDY,Candy Cane & Mint Packaging,2026-12-11T07:00:00,61.3,15.4,55.0,recorded-mock-weather-sensor
+HUM-019,LOC-WARE-001,ZONE-CHOC,Chocolate Tempering Storage,2026-12-11T07:00:00,50.1,15.1,55.0,recorded-mock-weather-sensor
