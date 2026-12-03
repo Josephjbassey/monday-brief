@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Export generator="Cache" version="25">
+  <Document name="monday-brief.ZPM">
+    <Module>
+      <Name>monday-brief</Name>
+      <Version>1.0.0</Version>
+      <Description>CrunchCo Monday Brief: Supplier OTD KPI, Embedded Python FEFO Lot API, Humidity Alerts, and Warehouse Dashboard on InterSystems SCO</Description>
+      <Packaging>module</Packaging>
+      <SourcesRoot>src</SourcesRoot>
+      <Resource Name="SC.HolidayRush.PKG" />
+      <Resource Name="SC.Workbench.Cube.PKG" />
+      <CSPApplication
+        Url="/api/SC/holidayrush/v1"
+        DispatchClass="SC.HolidayRush.LotAPI"
+        PasswordAuthEnabled="1"
+        UnauthenticatedEnabled="0"
+        Recurse="1"
+      />
+    </Module>
+  </Document>
+</Export>

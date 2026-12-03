@@ -19,11 +19,10 @@ from csv_loader import build_brief_from_csv, load_inventory_lots  # noqa: E402
 from fefo import select_next_expiring_lot  # noqa: E402
 from sco_loader import ScoClient, build_brief_from_sco  # noqa: E402
 
-DEFAULT_DATASET_DIR = Path(
-    os.environ.get(
-        "CRUNCHCO_DATASET_DIR",
-        "/mnt/Development/Linux/hackathon/sc-developer-contest-setup/dataset",
-    )
+DEFAULT_DATASET_DIR = (
+    Path(os.environ["CRUNCHCO_DATASET_DIR"])
+    if os.environ.get("CRUNCHCO_DATASET_DIR")
+    else _THIS_DIR.parents[2] / "sc-developer-contest-setup" / "dataset"
 )
 DEFAULT_HUMIDITY_CSV = _THIS_DIR.parents[1] / "data" / "humidity-mock" / "humidity_readings.csv"
 

@@ -23,11 +23,10 @@ SPEC.loader.exec_module(mb)
 
 import csv_loader  # noqa: E402
 
-OFFICIAL_DATASET_DIR = Path(
-    os.environ.get(
-        "CRUNCHCO_DATASET_DIR",
-        "/mnt/Development/Linux/hackathon/sc-developer-contest-setup/dataset",
-    )
+OFFICIAL_DATASET_DIR = (
+    Path(os.environ["CRUNCHCO_DATASET_DIR"])
+    if os.environ.get("CRUNCHCO_DATASET_DIR")
+    else Path(__file__).resolve().parents[2] / "sc-developer-contest-setup" / "dataset"
 )
 
 

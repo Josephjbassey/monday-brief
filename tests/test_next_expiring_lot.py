@@ -10,11 +10,10 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-OFFICIAL_PRODUCT_INVENTORY_CSV = Path(
-    os.environ.get(
-        "CRUNCHCO_PRODUCT_INVENTORY_CSV",
-        "/mnt/Development/Linux/hackathon/sc-developer-contest-setup/dataset/productInventory.csv",
-    )
+OFFICIAL_PRODUCT_INVENTORY_CSV = (
+    Path(os.environ["CRUNCHCO_PRODUCT_INVENTORY_CSV"])
+    if os.environ.get("CRUNCHCO_PRODUCT_INVENTORY_CSV")
+    else Path(__file__).resolve().parents[2] / "sc-developer-contest-setup" / "dataset" / "productInventory.csv"
 )
 
 FEFO_PATH = (

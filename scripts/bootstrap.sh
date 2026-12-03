@@ -9,7 +9,13 @@ SCO_WEB_PORT="${SCO_WEB_PORT:-52773}"
 SCO_NAMESPACE="${SCO_NAMESPACE:-SC}"
 SCO_USER="${SCO_USER:-SuperUser}"
 SCO_PASSWORD="${SCO_PASSWORD:?Set SCO_PASSWORD in environment}"
-SCO_CONTAINER="${SCO_CONTAINER:-sco-ce-setup-sco-1}"
+if [[ -z "${SCO_CONTAINER:-}" ]]; then
+  SCO_CONTAINER="$(docker ps --filter "ancestor=containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3" --format '{{.Names}}' | head -n 1)"
+fi
+if [[ -z "${SCO_CONTAINER}" ]]; then
+  echo "Error: no running SCO container found. Start SCO or set SCO_CONTAINER." >&2
+  exit 1
+fi
 
 echo "== 1. Copy Embedded Python modules & mock humidity CSV into ${SCO_CONTAINER} =="
 docker exec "${SCO_CONTAINER}" mkdir -p /external/holidayrush/python/next_expiring_lot
