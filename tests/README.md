@@ -1,5 +1,8 @@
 # tests
 
-Not implemented yet.
+Unit tests for offline-testable CrunchCo logic.
 
-Will contain Embedded Python unit/integration tests (especially for the Task 2 Next-Expiring Lot API and Monday Brief logic).
+Run with:
+```bash
+python3 -m unittest discover -s tests -v
+```
