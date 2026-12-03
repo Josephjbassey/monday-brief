@@ -113,7 +113,7 @@ ClassMethod EvaluateIssues(scoUser As %String = "SuperUser", scoPassword As %Str
     created = 0
     for row in rs:
         uid, loc, zone, zname, ts, hum, thresh = row[0], row[1], row[2], row[3], str(row[4]), float(row[5]), float(row[6])
-        issue_uid = f"HUM-ISSUE-{loc}-{zone}"
+        issue_uid = f"HUM-ISSUE-{loc}-{zone}-{ts[:10]}"
 
         # Idempotent check: never reopen an issue Sam already closed.
         existing = list(iris.sql.exec("SELECT status FROM SC_Data.Issue WHERE uid = ?", issue_uid))

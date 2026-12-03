@@ -106,7 +106,8 @@ breaches = json.loads(urllib.request.urlopen(q_req).read().decode()).get("result
 issues_url = f"{base_api}/{ns}/scdata/v1/issues"
 created = 0
 for r in breaches:
-    issue_uid = f"HUM-ISSUE-{r['locationId']}-{r['zoneId']}"
+    breach_day = str(r["readingTimestamp"])[:10]
+    issue_uid = f"HUM-ISSUE-{r['locationId']}-{r['zoneId']}-{breach_day}"
     # Check if issue already exists (open or closed) — never reopen closed issues
     try:
         urllib.request.urlopen(urllib.request.Request(f"{issues_url}/{issue_uid}", headers=headers, method="GET")).read()
