@@ -1,5 +1,6 @@
 # 04-warehouse-dashboard
 
-Not implemented yet.
+Task 4: Warehouse Dashboard (`% expiring inventory`, `# late sales orders`, `total revenue by product`, plus Tasks 1–3).
 
-Will contain the Warehouse Dashboard definitions and supporting queries for Task 4 (`% expiring inventory`, `# late sales orders`, `total revenue by product`, plus Tasks 1–3).
+### Files
+- `dashboard_draft.json` — draft `DashboardConfig` (`schemaVersion: 1`) matching `sco-workbench`'s dashboard schema, to be finalized and exported from Workbench after Gate 0.

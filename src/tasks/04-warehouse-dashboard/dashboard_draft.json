@@ -1,0 +1,56 @@
+{
+  "_draftNote": "Draft matching sco-workbench DashboardConfig (schemaVersion 1). Verify cube/KPI names after Gate 0.",
+  "schemaVersion": 1,
+  "tiles": [
+    {
+      "id": "tile-supplier-otd",
+      "kind": "chart",
+      "title": "Supplier On-Time Delivery %",
+      "layout": { "w": 2, "h": 1 },
+      "selection": {
+        "source": "kpi",
+        "kpi": "SupplierOnTimeDelivery",
+        "expandDimension": "supplier",
+        "chartType": "bar"
+      }
+    },
+    {
+      "id": "tile-expiring-inventory",
+      "kind": "chart",
+      "title": "% Expiring Inventory (3-Week Window)",
+      "layout": { "w": 1, "h": 1 },
+      "selection": {
+        "source": "kpi",
+        "kpi": "ExpiringInventoryPct",
+        "chartType": "gauge"
+      }
+    },
+    {
+      "id": "tile-late-sales-orders",
+      "kind": "chart",
+      "title": "# Late Sales Orders",
+      "layout": { "w": 1, "h": 1 },
+      "selection": {
+        "source": "kpi",
+        "kpi": "LateSalesOrdersCount",
+        "chartType": "kpi"
+      }
+    },
+    {
+      "id": "tile-revenue-by-product",
+      "kind": "chart",
+      "title": "Total Revenue by Product",
+      "layout": { "w": 2, "h": 1 },
+      "selection": {
+        "source": "cube",
+        "cube": "CrunchCoSalesOrderLineCube",
+        "measures": ["TotalValue"],
+        "dimensions": [
+          { "name": "Product", "role": "category" }
+        ],
+        "topN": 10,
+        "chartType": "bar"
+      }
+    }
+  ]
+}

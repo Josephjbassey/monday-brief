@@ -1,0 +1,98 @@
+[
+  {
+    "name": "ExpiringInventoryPct",
+    "label": "% Expiring Inventory (3-Week Window)",
+    "description": "Percentage of inventory lots already expired (<= 2026-12-11) or expiring within 3 weeks (<= 2027-01-01).",
+    "type": "DeepSee",
+    "baseObject": "ProductInventory",
+    "status": "Active",
+    "watchingThreshold": 25,
+    "warningThreshold": 40,
+    "issueKpi": false,
+    "deepseeKpiSpec": {
+      "namespace": "SC",
+      "cube": "CrunchCoProductInventoryCube",
+      "valueType": "percentage",
+      "kpiConditions": [
+        "{[ExpiryRisk].[H1].[Bucket].&[Expired],[ExpiryRisk].[H1].[Bucket].&[Within3Weeks]}"
+      ]
+    }
+  },
+  {
+    "name": "LateSalesOrdersCount",
+    "label": "# Late Open Sales Orders",
+    "description": "Count of open sales orders past CommittedDeliveryDate as of 2026-12-11.",
+    "type": "DeepSee",
+    "baseObject": "SalesOrder",
+    "status": "Active",
+    "watchingThreshold": 20,
+    "warningThreshold": 50,
+    "issueKpi": false,
+    "deepseeKpiSpec": {
+      "namespace": "SC",
+      "cube": "CrunchCoSalesOrderCube",
+      "valueType": "raw",
+      "kpiConditions": [
+        "[LateOpenFlag].[H1].[IsLateOpen].&[1]"
+      ]
+    }
+  },
+  {
+    "name": "SupplierOnTimeDelivery",
+    "label": "Supplier On-Time Delivery %",
+    "description": "Percentage of delivered supply shipments arriving on or before requested delivery date, by supplier.",
+    "type": "DeepSee",
+    "baseObject": "SupplyShipment",
+    "status": "Active",
+    "watchingThreshold": 90,
+    "warningThreshold": 80,
+    "issueKpi": true,
+    "defaultIssueSeverity": 2,
+    "deepseeKpiSpec": {
+      "namespace": "SC",
+      "cube": "CrunchCoSupplyShipmentCube",
+      "valueType": "percentage",
+      "kpiConditions": [
+        "[Status].[H1].[Status].&[Delivered]",
+        "[OnTimeFlag].[H1].[OnTimeFlag].&[1]"
+      ],
+      "baseConditions": [
+        "[Status].[H1].[Status].&[Delivered]"
+      ],
+      "kpiDimensions": [
+        {
+          "name": "supplier",
+          "label": "Supplier",
+          "cubeDimension": "[Supplier].[H1].[SupplierId]"
+        }
+      ]
+    }
+  },
+  {
+    "name": "WarehouseHumidityAlert",
+    "label": "Warehouse Humidity Breach Count",
+    "description": "Count of warehouse humidity readings exceeding zone threshold (triggers Issue Management alerts).",
+    "type": "DeepSee",
+    "baseObject": "Location",
+    "status": "Active",
+    "watchingThreshold": 1,
+    "warningThreshold": 3,
+    "issueKpi": true,
+    "defaultIssueSeverity": 1,
+    "deepseeKpiSpec": {
+      "namespace": "SC",
+      "cube": "CrunchCoHumidityCube",
+      "valueType": "raw",
+      "kpiConditions": [
+        "[BreachFlag].[H1].[IsBreach].&[1]"
+      ],
+      "kpiDimensions": [
+        {
+          "name": "zone",
+          "label": "Warehouse Zone",
+          "cubeDimension": "[Zone].[H1].[ZoneId]"
+        }
+      ]
+    }
+  }
+]

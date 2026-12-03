@@ -1,0 +1,32 @@
+{
+  "_draftNote": "Draft matching sco-workbench KpiDefinition schema. Verify cube/dimension/measure names against SC after Gate 0.",
+  "name": "SupplierOnTimeDelivery",
+  "label": "Supplier On-Time Delivery %",
+  "description": "Percentage of supply shipments delivered on or before requested/committed delivery date by supplier.",
+  "type": "DeepSee",
+  "baseObject": "SupplyShipment",
+  "status": "Active",
+  "watchingThreshold": 90,
+  "warningThreshold": 80,
+  "issueKpi": true,
+  "defaultIssueSeverity": 2,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "CrunchCoSupplyShipmentCube",
+    "valueType": "percentage",
+    "kpiConditions": [
+      "[Status].[H1].[Status].&[Delivered]",
+      "[OnTimeFlag].[H1].[OnTimeFlag].&[1]"
+    ],
+    "baseConditions": [
+      "[Status].[H1].[Status].&[Delivered]"
+    ],
+    "kpiDimensions": [
+      {
+        "name": "supplier",
+        "label": "Supplier",
+        "cubeDimension": "[Supplier].[H1].[SupplierId]"
+      }
+    ]
+  }
+}
